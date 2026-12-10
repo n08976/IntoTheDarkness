@@ -89,6 +89,57 @@ def test_unparseable_script_is_skipped_not_fatal():
     assert extract_payloads(html) == []
 
 
+JS_LISTING = """
+const items = [
+  {
+    id: "acme",
+    order: 1,
+    title: 'Acme "Holdings"',
+    category: "FOOD & BEVERAGE",
+    page: "acme-data.html",
+    files: [],
+    notes: ["one", "two",],
+    specs: [["Format", "CSV"], ["Live", true]],
+  },
+  { id: "b", title: "Beta Clinic", category: "HEALTH", page: "b.html" },
+];
+const grid = document.querySelector("#item-grid");
+function card(item) { return `<a href="${item.page}">${item.title}</a>`; }
+"""
+
+
+def test_a_listing_written_as_a_script_literal_is_read():
+    """Bare keys, single quotes and trailing commas are still just data."""
+    from intothedarkness.scrapers.embedded import extract_js_arrays
+
+    [(name, payload)] = extract_js_arrays(JS_LISTING)
+    assert name == "items"
+    assert [r["title"] for r in payload["items"]] == ['Acme "Holdings"', "Beta Clinic"]
+    assert payload["items"][0]["notes"] == ["one", "two"]
+    assert payload["items"][0]["specs"][1] == ["Live", True]
+
+
+def test_script_lists_holding_code_are_not_half_read():
+    from intothedarkness.scrapers.embedded import extract_js_arrays
+
+    assert extract_js_arrays("const rows = [ { id: makeId(), title: `x ${y}` } ];") == []
+    assert extract_js_arrays("const names = ['a', 'b'];") == []      # not records
+    assert extract_js_arrays("const broken = [ { id: 'a' ") == []
+
+
+def test_scrapes_a_script_file_listing():
+    target = Target(
+        name="t",
+        url="http://x.onion/app.js",
+        scraper="embedded",
+        json_path="items",
+        json_fields={"key": "id", "title": "title", "url": "page", "industry": "category"},
+    )
+    items = get_scraper("embedded", FakeFetcher(JS_LISTING, url="http://x.onion/app.js")).scrape(target)
+    assert [i.title for i in items] == ['Acme "Holdings"', "Beta Clinic"]
+    assert items[1].fields["industry"] == "HEALTH"
+
+
 def test_pages_without_embedded_json_yield_nothing():
     assert extract_payloads("<html><body><p>plain page</p></body></html>") == []
 

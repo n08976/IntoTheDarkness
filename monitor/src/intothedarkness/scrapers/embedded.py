@@ -68,6 +68,98 @@ def _balanced(text: str, start: int) -> str | None:
     return None
 
 
+# `const items = [ {...}, ... ]` -- a list written as a JavaScript literal.
+JS_ARRAY_RE = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(\[)")
+_IDENT = re.compile(r"[A-Za-z_$][\w$]*")
+_JS_WORDS = {"true": "true", "false": "false", "null": "null", "undefined": "null"}
+
+
+def _js_literal_to_json(text: str, start: int) -> str | None:
+    """Rewrite the JS array/object literal at ``start`` as JSON, or ``None``.
+
+    Handles what a hand-written data file actually uses: bare keys, single
+    quotes and trailing commas. Anything computed -- a template string with
+    ``${}``, a function call, a variable reference -- is not data, and makes
+    the whole literal unusable rather than half-read.
+    """
+    out: list[str] = []
+    depth = 0
+    index = start
+    size = len(text)
+    while index < size:
+        char = text[index]
+        if char in "\"'`":
+            end = index + 1
+            while end < size and text[end] != char:
+                end += 2 if text[end] == "\\" else 1
+            if end >= size:
+                return None
+            body = text[index + 1 : end]
+            if char == "`" and "${" in body:
+                return None
+            if char == '"':
+                out.append(text[index : end + 1])
+            else:
+                # Re-quote: the closing quote is escaped in the source, a
+                # double quote is not.
+                body = body.replace("\\" + char, char).replace('"', '\\"')
+                out.append('"' + body.replace("\n", "\\n") + '"')
+            index = end + 1
+            continue
+        if char in "[{":
+            depth += 1
+        elif char in "]}":
+            # JSON has no trailing commas.
+            while out and out[-1].isspace():
+                out.pop()
+            if out and out[-1] == ",":
+                out.pop()
+            depth -= 1
+            out.append(char)
+            if depth == 0:
+                return "".join(out)
+            index += 1
+            continue
+        else:
+            word = _IDENT.match(text, index)
+            if word:
+                name = word.group(0)
+                rest = text[word.end() :].lstrip()
+                if rest.startswith(":"):
+                    out.append(json.dumps(name))        # a bare object key
+                elif name in _JS_WORDS:
+                    out.append(_JS_WORDS[name])
+                else:
+                    return None                         # code, not data
+                index = word.end()
+                continue
+        out.append(char)
+        index += 1
+    return None
+
+
+def extract_js_arrays(text: str) -> list[tuple[str, Any]]:
+    """Lists a script declared as literals, each as ``(name, {name: list})``.
+
+    Some sites keep their listing in the script file itself rather than in the
+    page or behind an API. The value is wrapped under its variable name so that
+    ``json_path`` can name which list is meant.
+    """
+    found: list[tuple[str, Any]] = []
+    for match in JS_ARRAY_RE.finditer(text):
+        blob = _js_literal_to_json(text, match.start(2))
+        if blob is None:
+            continue
+        try:
+            value = json.loads(blob)
+        except json.JSONDecodeError:
+            log.debug("script list %r is not plain data", match.group(1))
+            continue
+        if value and all(isinstance(entry, dict) for entry in value):
+            found.append((match.group(1), {match.group(1): value}))
+    return found
+
+
 def extract_payloads(html: str) -> list[tuple[str, Any]]:
     """Every JSON blob the page embedded, as (source label, parsed value)."""
     found: list[tuple[str, Any]] = []
@@ -143,6 +235,10 @@ class EmbeddedJsonScraper(Scraper):
         )
 
         payloads = extract_payloads(resp.text)
+        if not payloads:
+            # Not a page with JSON in it: perhaps the script file itself, with
+            # the listing written out as a literal.
+            payloads = extract_js_arrays(resp.text)
         if not payloads:
             raise ValueError(
                 f"target {target.name!r}: no embedded JSON found — this page may "
