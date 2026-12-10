@@ -107,7 +107,8 @@
         { "title": "WhiteArmor", "url": "http://whitearz6uvtfdefgsc4r3mzmyswtte65k5umcmv6cu6zhi4l5k4irad.onion/" },
         { "title": "Azur", "url": "http://azurir2zeebfxsc7qh6scodaywvjlwkxft4tsfefybhxwoglhp5poiqd.onion/" },
         { "title": "Data Leaks (2027-dataleaks.at)", "url": "https://2027-dataleaks.at/" },
-        { "title": "Onslaught", "url": "http://onpwnepzp6klxlbywsmynyfxsbfnm4jfksrcztni4dbngkzbf2nb3mqd.onion/" }
+        { "title": "Onslaught", "url": "http://onpwnepzp6klxlbywsmynyfxsbfnm4jfksrcztni4dbngkzbf2nb3mqd.onion/" },
+        { "title": "Venom", "url": "http://34u6q7tpgeosxhpow4yso3r2oa5odaaafh4uuflc7lp7wamlyvbenaid.onion/" }
       ]
     },
     {
@@ -134,7 +135,8 @@
         { "title": "DEF CON Forums", "url": "https://ezdhgsy2aw7zg54z6dqsutrduhl22moami5zv2zt6urr6vub7gs6wfad.onion/" },
         { "title": "UnderCode Community", "url": "https://undercode.co.uk/community/" },
         { "title": "Dread", "url": "https://dreadohblesmagfagqup24vw7catlvmqhhce5itz7wxr4vffgemjzaad.onion/" },
-        { "title": "IceForums", "url": "http://icefozomd2irxtl7ozyycevs4ggvffxmyvecninrczdv3j2vpmx23tad.onion/" }
+        { "title": "IceForums", "url": "http://icefozomd2irxtl7ozyycevs4ggvffxmyvecninrczdv3j2vpmx23tad.onion/" },
+        { "title": "PwnForums (clearnet)", "url": "https://pwnforums.st/" }
       ]
     },
     {
