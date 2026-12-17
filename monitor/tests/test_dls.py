@@ -171,3 +171,19 @@ def test_stub_names_are_skipped_by_the_scraper():
         "</body></html>"
     )
     assert [i.title for i in scrape(html)] == ["Real Company Ltd"]
+
+
+def test_an_entry_that_is_itself_the_link_gives_its_own_address():
+    """Card listings are often <a class="card">…</a>, with no link inside."""
+    html = """
+    <div class="cards">
+      <a class="card" href="/c/abc123/"><span class="name">Globex Corporation</span></a>
+      <a class="card" href="other/"><span class="name">Initech</span></a>
+    </div>
+    """
+    target = dls_target(selectors=Selectors(item="a.card", title=".name", link="a[href]"))
+    items = scrape(html, target)
+    assert [i.url for i in items] == [
+        "http://example.onion/c/abc123/",
+        "http://example.onion/other/",
+    ]

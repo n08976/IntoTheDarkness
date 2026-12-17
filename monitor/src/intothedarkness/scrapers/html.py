@@ -26,6 +26,10 @@ def _pick(scope: Tag, selector: str | None) -> Tag | None:
 
 def _link_of(scope: Tag, selector: str | None, base_url: str) -> str:
     node = _pick(scope, selector) if selector else scope.select_one("a[href]")
+    if node is None and scope.name == "a":
+        # The entry is itself the link: a listing built from <a class="card">
+        # has nothing inside it for a selector to find.
+        node = scope
     if node is None:
         return ""
     href = node.get("href") or ""
